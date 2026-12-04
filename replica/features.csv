@@ -1,0 +1,34 @@
+feature,area,priority,original,clone,notes
+Daily food diary split by meal,diary,must,yes,yes,
+Calories eaten vs daily goal,diary,must,yes,yes,
+Macros (protein carbs fat) per day,diary,must,yes,yes,
+Move between days,diary,must,yes,yes,
+Edit or delete a diary entry,diary,must,yes,yes,
+Search foods online,foods,must,yes,yes,Open Food Facts instead of their database
+Choose amount in grams or servings,foods,must,yes,yes,
+Recent foods,foods,must,yes,yes,
+Create a custom food,foods,must,yes,yes,
+Barcode scanner,foods,must,yes,yes,
+Goals: calorie and macro targets,goals,must,yes,yes,
+Works on phone and PC,platform,must,yes,yes,PWA
+Same account on several devices,account,must,yes,partial,"built (Supabase sync, RLS); not yet run against a real project"
+Weight log,progress,should,yes,yes,
+Weight trend chart,progress,should,yes,yes,
+Calories per day chart,progress,should,yes,yes,Premium reports in original
+Recipes with servings,recipes,should,yes,yes,Premium in original
+Saved meals,recipes,should,yes,yes,Premium in original
+Copy food or meal from another day,diary,should,yes,yes,Premium in original
+Calorie target from profile (TDEE),goals,should,yes,yes,
+Basic foods available offline,foods,should,yes,yes,
+Install to home screen and work offline,platform,should,yes,yes,
+Fiber sugar salt detail,foods,could,yes,yes,
+Weekly summary,progress,could,yes,partial,7-day average and days logged in Progreso
+Export and import backup,account,could,no,yes,
+Dark mode,platform,could,yes,yes,
+Favourite foods,foods,could,yes,yes,
+FatSecret food database,foods,should,yes,skip,their data; Open Food Facts used
+Community and challenges,social,could,yes,skip,their network
+Professionals / dietitian sharing,social,could,yes,skip,their network
+AI photo food scan,foods,could,yes,skip,needs paid model API
+Health and Fitbit sync,integrations,could,yes,skip,native-only APIs
+Exercise and water tracking,diary,could,yes,skip,owner did not ask
