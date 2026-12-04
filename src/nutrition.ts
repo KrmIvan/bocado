@@ -76,8 +76,11 @@ export function suggestedKcal(
   return Math.round(Math.max(floor, tdee + GOAL_DELTA[p.goal]) / 10) * 10
 }
 
-/** Gram targets from kcal and macro percentages. */
-export function macroTargets(p: Pick<Profile, 'kcalTarget' | 'proteinPct' | 'carbsPct' | 'fatPct'>) {
+/** Gram targets: fixed grams, or derived from kcal and macro percentages. */
+export function macroTargets(
+  p: Pick<Profile, 'kcalTarget' | 'proteinPct' | 'carbsPct' | 'fatPct' | 'macroMode' | 'proteinG' | 'carbsG' | 'fatG'>,
+) {
+  if (p.macroMode === 'g') return { protein: p.proteinG ?? 0, carbs: p.carbsG ?? 0, fat: p.fatG ?? 0 }
   return {
     protein: (p.kcalTarget * p.proteinPct) / 100 / 4,
     carbs: (p.kcalTarget * p.carbsPct) / 100 / 4,

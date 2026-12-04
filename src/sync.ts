@@ -225,7 +225,11 @@ export async function signIn(email: string, password: string) {
   const c = supa()
   if (!c) throw new Error('Configura primero tu proyecto de Supabase.')
   const { error } = await c.auth.signInWithPassword({ email, password })
-  if (error) throw new Error(error.message)
+  if (error) {
+    if (/invalid login/i.test(error.message)) throw new Error('Email o contraseña incorrectos.')
+    if (/not confirmed/i.test(error.message)) throw new Error('Tienes que confirmar el email antes de entrar.')
+    throw new Error(error.message)
+  }
   await syncNow()
 }
 

@@ -8,6 +8,7 @@ import { MEALS, MEAL_LABEL, type DiaryEntry, type MealKey } from '../types'
 import { MacroBars, Ring, Sheet, useProfile, useToast, NumberField } from './common'
 import { IconBack, IconMore, IconNext, IconPlus } from './icons'
 import { AddFood } from './AddFood'
+import { GoalsSheet } from './Goals'
 
 export function Today({ date, setDate }: { date: string; setDate: (d: string) => void }) {
   const profile = useProfile()
@@ -17,6 +18,7 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
   const [editing, setEditing] = useState<DiaryEntry | null>(null)
   const [menu, setMenu] = useState<MealKey | null>(null)
   const dateInput = useRef<HTMLInputElement>(null)
+  const [goals, setGoals] = useState(false)
 
   const total = entries.length ? sumItems(entries) : ZERO
   const today = dayKey()
@@ -87,10 +89,10 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
           <div className="summary">
             <Ring eaten={total.kcal} target={profile.kcalTarget} />
             <div className="kcal-line">
-              <div>
+              <button className="goal-btn" onClick={() => setGoals(true)} aria-label={`Objetivo ${fmt(profile.kcalTarget)} kcal. Cambiar objetivo`}>
                 <strong className="num">{fmt(profile.kcalTarget)}</strong>
-                <span className="xs muted">Objetivo</span>
-              </div>
+                <span className="xs muted">Objetivo ✎</span>
+              </button>
               <div>
                 <strong className="num">{fmt(total.kcal)}</strong>
                 <span className="xs muted">Comido</span>
@@ -166,6 +168,7 @@ export function Today({ date, setDate }: { date: string; setDate: (d: string) =>
 
       {adding && <AddFood date={date} meal={adding} onClose={() => setAdding(null)} />}
       {editing && <EntrySheet entry={editing} onClose={() => setEditing(null)} />}
+      {goals && <GoalsSheet onClose={() => setGoals(false)} />}
     </>
   )
 }

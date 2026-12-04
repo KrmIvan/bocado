@@ -46,6 +46,10 @@ describe('nutrition', () => {
     expect(t.carbs).toBe(200)
     expect(t.fat).toBeCloseTo(66.67, 1)
   })
+  it('fixed gram macro targets ignore percentages', () => {
+    const t = macroTargets({ kcalTarget: 2000, proteinPct: 30, carbsPct: 40, fatPct: 30, macroMode: 'g', proteinG: 160, carbsG: 180, fatG: 60 })
+    expect(t).toEqual({ protein: 160, carbs: 180, fat: 60 })
+  })
 })
 
 describe('dates', () => {

@@ -98,9 +98,15 @@ export interface Profile extends Base {
   activity: Activity
   goal: GoalKind
   goalWeightKg?: number
+  /** Legacy: recompute kcalTarget from the profile on save. The UI now always saves false. */
   autoKcal: boolean
   kcalTarget: number
+  /** How macro targets are set: as % of kcal, or as fixed grams. */
+  macroMode?: 'pct' | 'g'
   proteinPct: number
   carbsPct: number
   fatPct: number
+  proteinG?: number
+  carbsG?: number
+  fatG?: number
 }

@@ -302,3 +302,8 @@ p { margin: 0; }
 .menu button:hover { background: var(--surface-2); }
 .rel { position: relative; }
 a { color: var(--accent); }
+
+.goal-btn { background: none; border: 1px dashed var(--border-input); border-radius: var(--r-md); padding: 4px 14px; cursor: pointer; color: inherit; }
+.goal-btn:hover { background: var(--surface-2); }
+.goal-btn strong { display: block; font-size: 18px; }
+.btn[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }

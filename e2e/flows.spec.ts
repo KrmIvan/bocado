@@ -148,19 +148,63 @@ test('F05 build a recipe and log a serving', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Comida' }).getByText(/25[23] kcal/)).toBeVisible()
 })
 
-test('F06 log weight and F07 goals', async ({ page }) => {
+test('F07 set my own calorie and macro targets from the diary', async ({ page }) => {
   const errors = await setup(page)
+  await page.getByRole('button', { name: /Cambiar objetivo/ }).click()
+  const sheet = page.getByRole('dialog', { name: 'Mi objetivo diario' })
+  await sheet.getByRole('spinbutton', { name: 'Calorías diarias' }).fill('2100')
+  await sheet.getByRole('button', { name: 'Gramos' }).click()
+  await sheet.getByRole('spinbutton', { name: 'Proteína (g)' }).fill('160')
+  await sheet.getByRole('spinbutton', { name: 'Carbos (g)' }).fill('210')
+  await sheet.getByRole('spinbutton', { name: 'Grasa (g)' }).fill('70')
+  await expect(sheet.getByText(/suman\s*2.?110\s*kcal/)).toBeVisible() // 640 + 840 + 630
+  await sheet.getByRole('button', { name: 'Guardar objetivo' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('img', { name: /0 de 2.?100 kcal/ })).toBeVisible()
+  await expect(page.getByText('0 / 160 g')).toBeVisible()
+  await expect(page.getByText('0 / 70 g')).toBeVisible()
+  // survives reload and shows in Ajustes
+  await page.reload()
   await page.getByRole('link', { name: 'Ajustes' }).click()
-  await page.getByLabel('Sexo').selectOption('female')
-  await page.getByRole('spinbutton', { name: 'Año de nacimiento' }).fill('1990')
-  await page.getByRole('spinbutton', { name: 'Altura (cm)' }).fill('165')
-  await page.getByRole('spinbutton', { name: 'Peso actual (kg)' }).fill('70')
-  await page.getByLabel('Actividad').selectOption('sedentary')
-  await page.getByRole('combobox', { name: /^Objetivo/ }).selectOption('lose')
-  await page.getByRole('button', { name: 'Guardar objetivos' }).click()
-  // BMR = 700 + 1031.25 - 180 - 161 = 1390.25 (age 36 in 2026) -> *1.2 = 1668.3 - 500 = 1168 -> floor 1200
+  await expect(page.getByRole('spinbutton', { name: 'Calorías diarias' })).toHaveValue('2100')
+  await expect(page.getByRole('spinbutton', { name: 'Proteína (g)' })).toHaveValue('160')
+  expect(errors).toEqual([])
+})
+
+test('F07 percentages must add up to 100', async ({ page }) => {
+  await setup(page)
+  await page.getByRole('link', { name: 'Ajustes' }).click()
+  await page.getByRole('button', { name: 'Porcentaje' }).click()
+  await page.getByRole('spinbutton', { name: 'Proteína %' }).fill('50')
+  await expect(page.getByText('Los porcentajes suman 125. Deben sumar 100.')).toBeVisible()
+  await page.getByRole('button', { name: 'Alto en proteína' }).click()
+  await page.getByRole('spinbutton', { name: 'Calorías diarias' }).fill('2000')
+  await expect(page.getByText('175 g proteína · 175 g carbohidratos · 67 g grasa')).toBeVisible()
+  await page.getByRole('button', { name: 'Guardar objetivo' }).click()
   await page.getByRole('link', { name: 'Diario' }).click()
-  await expect(page.getByText('1200', { exact: true }).or(page.getByText('1.200', { exact: true })).first()).toBeVisible()
+  await expect(page.getByText('0 / 175 g').first()).toBeVisible()
+})
+
+test('F07 calculator only changes the target when asked', async ({ page }) => {
+  await setup(page)
+  await page.getByRole('link', { name: 'Ajustes' }).click()
+  await page.getByRole('spinbutton', { name: 'Calorías diarias' }).fill('1900')
+  await page.getByRole('button', { name: 'Guardar objetivo' }).click()
+  const calc = page.getByRole('region', { name: 'Calculadora de calorías' })
+  await calc.getByRole('combobox', { name: /^Sexo/ }).selectOption('female')
+  await calc.getByRole('spinbutton', { name: 'Año de nacimiento' }).fill('1990')
+  await calc.getByRole('spinbutton', { name: 'Altura (cm)' }).fill('165')
+  await calc.getByRole('spinbutton', { name: 'Peso (kg)' }).fill('70')
+  await calc.getByRole('combobox', { name: /^Actividad/ }).selectOption('moderate')
+  await calc.getByRole('button', { name: 'Solo guardar datos' }).click()
+  await expect(page.getByRole('spinbutton', { name: 'Calorías diarias' })).toHaveValue('1900')
+  // 10*70 + 6.25*165 - 5*36 - 161 = 1390.25 * 1.55 = 2154.9 -> 2150
+  await calc.getByRole('button', { name: /Usar 2.?150 kcal/ }).click()
+  await expect(page.getByRole('spinbutton', { name: 'Calorías diarias' })).toHaveValue('2150')
+})
+
+test('F06 log weight', async ({ page }) => {
+  const errors = await setup(page)
   await page.getByRole('link', { name: 'Progreso' }).click()
   await page.getByRole('textbox', { name: 'Kg' }).fill('69,4')
   await page.getByRole('button', { name: 'Guardar peso' }).click()

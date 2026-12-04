@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ACTIVITY_LABEL, fmt, macroTargets, suggestedKcal } from '../nutrition'
-import { exportAll, importAll, saveProfile } from '../store'
-import { getConfig, onSyncState, setConfig, signIn, signOut, signUp, syncNow, syncState, type SyncState } from '../sync'
-import type { Activity, GoalKind, Profile } from '../types'
-import { NumberField, useProfile, useToast } from './common'
+import { exportAll, importAll } from '../store'
+import { getConfig, onSyncState, setConfig, signIn, signOut, syncNow, syncState, type SyncState } from '../sync'
+import { useToast } from './common'
 import { IconSync } from './icons'
+import { CalculatorCard, GoalsForm } from './Goals'
 
 export function Settings() {
   return (
@@ -14,7 +13,8 @@ export function Settings() {
       </header>
       <div className="grid-2">
         <div className="stack">
-          <ProfileCard />
+          <GoalsCard />
+          <CalculatorCard />
         </div>
         <div className="stack">
           <AccountCard />
@@ -27,78 +27,11 @@ export function Settings() {
   )
 }
 
-function ProfileCard() {
-  const saved = useProfile()
-  const toast = useToast()
-  const [p, setP] = useState<Profile>(saved)
-  useEffect(() => setP(saved), [saved.updatedAt]) // eslint-disable-line react-hooks/exhaustive-deps
-  const set = <K extends keyof Profile>(k: K, v: Profile[K]) => setP((x) => ({ ...x, [k]: v }))
-  const suggested = suggestedKcal(p)
-  const kcal = p.autoKcal ? suggested : p.kcalTarget
-  const pctSum = p.proteinPct + p.carbsPct + p.fatPct
-  const g = macroTargets({ ...p, kcalTarget: kcal })
-
+function GoalsCard() {
   return (
-    <section className="card stack" aria-label="Perfil y objetivos">
-      <h2>Perfil y objetivos</h2>
-      <form
-        className="stack"
-        onSubmit={async (e) => {
-          e.preventDefault()
-          if (pctSum !== 100) return toast('Los porcentajes de macros deben sumar 100')
-          await saveProfile({ ...p, kcalTarget: kcal })
-          toast('Objetivos guardados')
-        }}
-      >
-        <div className="form-grid">
-          <label className="field">
-            <span>Sexo</span>
-            <select className="input" value={p.sex} onChange={(e) => set('sex', e.target.value as Profile['sex'])}>
-              <option value="male">Hombre</option>
-              <option value="female">Mujer</option>
-            </select>
-          </label>
-          <NumberField label="Año de nacimiento" value={p.birthYear} onChange={(v) => set('birthYear', Number(v) || 1990)} step="1" min={1900} />
-          <NumberField label="Altura (cm)" value={p.heightCm} onChange={(v) => set('heightCm', Number(v) || 0)} />
-          <NumberField label="Peso actual (kg)" value={p.weightKg} onChange={(v) => set('weightKg', Number(v) || 0)} />
-          <label className="field full">
-            <span>Actividad</span>
-            <select className="input" value={p.activity} onChange={(e) => set('activity', e.target.value as Activity)}>
-              {(Object.keys(ACTIVITY_LABEL) as Activity[]).map((a) => (
-                <option key={a} value={a}>{ACTIVITY_LABEL[a]}</option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>Objetivo</span>
-            <select className="input" value={p.goal} onChange={(e) => set('goal', e.target.value as GoalKind)}>
-              <option value="lose">Perder peso (−500 kcal)</option>
-              <option value="maintain">Mantener</option>
-              <option value="gain">Ganar peso (+300 kcal)</option>
-            </select>
-          </label>
-          <NumberField label="Peso objetivo (kg)" hint="opcional" value={p.goalWeightKg ?? ''} onChange={(v) => set('goalWeightKg', v === '' ? undefined : Number(v))} />
-        </div>
-
-        <hr className="divider" />
-        <label className="row" style={{ gap: 10 }}>
-          <input type="checkbox" checked={p.autoKcal} onChange={(e) => set('autoKcal', e.target.checked)} style={{ width: 20, height: 20 }} />
-          <span>Calcular calorías automáticamente <span className="muted small">(Mifflin-St Jeor: {fmt(suggested)} kcal)</span></span>
-        </label>
-        {!p.autoKcal && <NumberField label="Calorías diarias" value={p.kcalTarget} onChange={(v) => set('kcalTarget', Number(v) || 0)} step="10" />}
-
-        <div className="form-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
-          <NumberField label="Proteína %" value={p.proteinPct} onChange={(v) => set('proteinPct', Number(v) || 0)} step="1" />
-          <NumberField label="Carbs %" value={p.carbsPct} onChange={(v) => set('carbsPct', Number(v) || 0)} step="1" />
-          <NumberField label="Grasa %" value={p.fatPct} onChange={(v) => set('fatPct', Number(v) || 0)} step="1" />
-        </div>
-        <p className={pctSum === 100 ? 'small muted' : 'error'}>
-          {pctSum === 100
-            ? `${fmt(kcal)} kcal: ${fmt(g.protein)} g proteína · ${fmt(g.carbs)} g carbohidratos · ${fmt(g.fat)} g grasa`
-            : `Los porcentajes suman ${pctSum}. Deben sumar 100.`}
-        </p>
-        <button className="btn primary block" type="submit">Guardar objetivos</button>
-      </form>
+    <section className="card stack" aria-label="Mi objetivo diario">
+      <h2>Mi objetivo diario</h2>
+      <GoalsForm />
     </section>
   )
 }
@@ -114,6 +47,8 @@ function AccountCard() {
   const s = useSync()
   const [cfg, setCfg] = useState(getConfig() ?? { url: '', key: '' })
   const [editCfg, setEditCfg] = useState(!getConfig())
+  // Connection baked into the build: nothing to configure, just log in.
+  const builtIn = !!import.meta.env.VITE_SUPABASE_URL
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -144,7 +79,7 @@ function AccountCard() {
         )}
       </div>
       <p className="small muted">
-        Sin cuenta, todo se guarda solo en este dispositivo. Con una cuenta (gratis, en tu propio proyecto de Supabase) el móvil y el PC comparten los datos.
+        Inicia sesión con tu cuenta para tener los mismos datos en el móvil y en el PC. Sin sesión, todo se guarda solo en este dispositivo.
       </p>
 
       {editCfg ? (
@@ -183,7 +118,17 @@ function AccountCard() {
           <button className="btn danger" onClick={() => run(signOut)} disabled={busy}>Cerrar sesión</button>
         </div>
       ) : (
-        <form className="stack" onSubmit={(e) => e.preventDefault()}>
+        <form
+          className="stack"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void run(async () => {
+              await signIn(email, password)
+              setPassword('')
+              toast('Sesión iniciada')
+            })
+          }}
+        >
           <label className="field">
             <span>Email</span>
             <input className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
@@ -192,31 +137,13 @@ function AccountCard() {
             <span>Contraseña</span>
             <input className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={6} required />
           </label>
-          <div className="row">
-            <button
-              className="btn primary"
-              disabled={busy || !email || password.length < 6}
-              onClick={() => run(async () => { await signIn(email, password); toast('Sesión iniciada') })}
-            >
-              Entrar
-            </button>
-            <button
-              className="btn"
-              disabled={busy || !email || password.length < 6}
-              onClick={() =>
-                run(async () => {
-                  const r = await signUp(email, password)
-                  setMsg(r === 'confirm-email' ? 'Cuenta creada. Abre el enlace que te ha llegado por email y luego pulsa Entrar.' : null)
-                })
-              }
-            >
-              Crear cuenta
-            </button>
-          </div>
+          <button className="btn primary block" type="submit" disabled={busy || !email || password.length < 6}>
+            {busy ? 'Entrando…' : 'Entrar'}
+          </button>
         </form>
       )}
       {msg && <p className="small" role="alert">{msg}</p>}
-      {!editCfg && (
+      {!editCfg && !builtIn && (
         <button className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => setEditCfg(true)}>
           Cambiar proyecto de Supabase
         </button>
